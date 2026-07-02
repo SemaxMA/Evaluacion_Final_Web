@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAPPY CAKES - Tienda</title>
+    <link rel="stylesheet" href="/css/stylos.css">
+</head>
+<body>
+    <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:#f5f5f5; border-bottom:1px solid #ddd;">
+        <h1>🎂 HAPPY CAKES </h1>
+        <div>
+            <span id="nombreUsuarioActivo" style="font-weight:bold; margin-right:15px;">Invitado</span>
+            <button onclick="window.location.href='/'" class="btn-volver">🔙 Salir / Volver</button>
+        </div>
+    </header>
+
+    <main class="tienda-layout">
+        <section class="grid-productos">
+            <div class="card-pastel">
+                <img src="/img/images.jpeg" alt="Pastel Tradicional">
+                <h3>Pastel Tradicional</h3>
+                <p class="precio"><strong>$18.500</strong></p>
+                <button class="btn-agregar" data-name="Pastel Tradicional" data-price="18500">Agregar 🛒</button>
+            </div>
+            <div class="card-pastel">
+                <img src="/img/images (1).jpeg" alt="Torta Chocolate">
+                <h3>Torta de Chocolate</h3>
+                <p class="precio"><strong>$22.000</strong></p>
+                <button class="btn-agregar" data-name="Torta de Chocolate" data-price="22000">Agregar 🛒</button>
+            </div>
+            <div class="card-pastel">
+                <img src="/img/images (2).jpeg" alt="Pastel de Bodas">
+                <h3>Pastel de Bodas</h3>
+                <p class="precio"><strong>$45.000</strong></p>
+                <button class="btn-agregar" data-name="Pastel de Bodas" data-price="45000">Agregar 🛒</button>
+            </div>
+            <div class="card-pastel">
+                <img src="/img/images (3).jpeg" alt="Pastel Infantil">
+                <h3>Pastel Decorado Infantil</h3>
+                <p class="precio"><strong>$25.000</strong></p>
+                <button class="btn-agregar" data-name="Pastel Infantil" data-price="25000">Agregar 🛒</button>
+            </div>
+        </section>
+
+        <section class="sidebar-carrito">
+            <h2>Tu Pedido 🛒</h2>
+            <ul id="listaCarrito" style="padding-left:20px;"></ul>
+            <p><strong>Total: $<span id="totalPrecio">0</span></strong></p>
+            <button id="btnHacerPedido" style="width:100%; padding:12px; font-weight:bold; border-radius:6px; cursor:pointer; margin-bottom:10px;">Hacer Pedido 🎂</button>
+            <button id="btnVaciar">Vaciar Carrito</button>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sesion = sessionStorage.getItem('usuarioLogueado');
+            if(sesion) {
+                const usuario = JSON.parse(sesion);
+                document.getElementById('nombreUsuarioActivo').textContent = `👋 Hola, @${usuario.username}`;
+            }
+
+            const listaCarrito = document.getElementById('listaCarrito');
+            const totalPrecio = document.getElementById('totalPrecio');
+            const btnVaciar = document.getElementById('btnVaciar');
+            const btnHacerPedido = document.getElementById('btnHacerPedido');
+            let carrito = [];
+
+            document.querySelectorAll('.btn-agregar').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const name = e.target.getAttribute('data-name');
+                    const price = parseInt(e.target.getAttribute('data-price'));
+                    carrito.push({ name, price });
+                    actualizarCarrito();
+                });
+            });
+
+            function actualizarCarrito() {
+                listaCarrito.innerHTML = '';
+                let total = 0;
+                carrito.forEach((item, idx) => {
+                    total += item.price;
+                    const li = document.createElement('li');
+                    li.style.marginBottom = '8px';
+                    li.innerHTML = `🍰 ${item.name} ($${item.price}) <button onclick="remover(${idx})" style="color:red; border:none; background:none; cursor:pointer;">❌</button>`;
+                    listaCarrito.appendChild(li);
+                });
+                totalPrecio.textContent = total.toLocaleString('es-CL');
+                btnHacerPedido.disabled = carrito.length === 0;
+            }
+
+            window.remover = (idx) => {
+                carrito.splice(idx, 1);
+                actualizarCarrito();
+            };
+
+            btnVaciar.addEventListener('click', () => {
+                carrito = [];
+                actualizarCarrito();
+            });
+
+            btnHacerPedido.addEventListener('click', () => {
+                if (carrito.length === 0) return;
+
+                btnHacerPedido.disabled = true;
+                btnHacerPedido.textContent = 'Procesando...';
+
+                fetch('http://localhost:3000/comprar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ carrito: carrito })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    btnHacerPedido.textContent = 'Hacer Pedido 🎂';
+                    btnHacerPedido.disabled = false;
+
+                    if (data.success) {
+                        alert('🎉 ' + data.message);
+                        carrito = []; 
+                        actualizarCarrito();
+                    } else {
+                        alert('⚠️ ' + data.message);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    btnHacerPedido.textContent = 'Hacer Pedido 🎂';
+                    btnHacerPedido.disabled = false;
+                    alert('Error en la comunicación con el servidor.');
+                });
+            });
+
+            actualizarCarrito();
+        });
+    </script>
+</body>
+</html>
